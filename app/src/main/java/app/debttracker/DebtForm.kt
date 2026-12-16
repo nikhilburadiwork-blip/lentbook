@@ -2,7 +2,6 @@ package app.debttracker
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,7 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -46,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -60,8 +57,10 @@ private val FieldShape = RoundedCornerShape(16.dp)
 @Composable
 fun DebtForm(model: AppModel, target: FormTarget) {
     val existing = target.debt
-    var direction by rememberSaveable { mutableStateOf(existing?.direction ?: Direction.LENT) }
+    var direction by rememberSaveable { mutableStateOf(existing?.direction ?: target.direction) }
     var person by rememberSaveable { mutableStateOf(existing?.person ?: target.person) }
+    // Whether the name is being typed rather than picked from the row of people.
+    var typing by rememberSaveable { mutableStateOf(person.isEmpty()) }
     var amount by rememberSaveable { mutableStateOf(existing?.let { plainAmount(it.cents) } ?: "") }
     var date by rememberSaveable { mutableStateOf(existing?.date ?: LocalDate.now()) }
     var due by rememberSaveable { mutableStateOf(existing?.due) }
@@ -70,6 +69,7 @@ fun DebtForm(model: AppModel, target: FormTarget) {
 
     FormScreen(
         title = if (existing == null) "Add debt" else "Edit debt",
+        save = saveLabel(model, amount),
         problem = problem,
         onBack = { model.form = null },
         onSave = {
@@ -86,8 +86,14 @@ fun DebtForm(model: AppModel, target: FormTarget) {
                 direction == Direction.BORROWED, { direction = Direction.BORROWED }, SegmentedButtonDefaults.itemShape(1, 2), label = { Text("I borrowed") },
             )
         }
-        AmountField(model, amount) { amount = it; problem = null }
-        OutlinedTextField(
+        if (model.people.isNotEmpty()) PersonPicker(
+            model.people,
+            chosen = if (typing) null else person,
+            // When editing, keep the name so it can be corrected.
+            onNew = { if (!typing && existing == null) person = ""; typing = true },
+            onPick = { person = it; typing = false; problem = null },
+        )
+        if (typing) OutlinedTextField(
             value = person,
             onValueChange = { person = it.take(80); problem = null },
             modifier = Modifier.fillMaxWidth(),
@@ -96,13 +102,7 @@ fun DebtForm(model: AppModel, target: FormTarget) {
             shape = FieldShape,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         )
-        val matches = model.people.filter { it.contains(person.trim(), ignoreCase = true) && it != person }
-        if (matches.isNotEmpty()) Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            matches.take(8).forEach { name -> SuggestionChip(onClick = { person = name }, label = { Text(name) }) }
-        }
+        AmountEntry(model, amount, roundAmounts(model.currency)) { amount = it; problem = null }
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DateField("Date", date, Modifier.weight(1f).fillMaxHeight()) { date = it; problem = null }
             DateField("Due (optional)", due, Modifier.weight(1f).fillMaxHeight(), onClear = { due = null }) { due = it; problem = null }
@@ -126,6 +126,7 @@ fun PaybackForm(model: AppModel, debt: Debt) {
 
     FormScreen(
         title = "Record payback",
+        save = saveLabel(model, amount),
         problem = problem,
         onBack = { model.paying = null },
         onSave = {
@@ -144,32 +145,21 @@ fun PaybackForm(model: AppModel, debt: Debt) {
                 Text("${model.money(debt.left)} left to pay", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        AmountField(model, amount) { amount = it; problem = null }
-        if (debt.left >= 2) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SuggestionChip(onClick = { amount = plainAmount(debt.left / 2); problem = null }, label = { Text("Half") })
-            SuggestionChip(onClick = { amount = plainAmount(debt.left); problem = null }, label = { Text("Full amount") })
-        }
+        val half = if (debt.left >= 2) listOf("Half" to plainAmount(debt.left / 2)) else emptyList()
+        AmountEntry(model, amount, half + ("Full amount" to plainAmount(debt.left))) { amount = it; problem = null }
         DateField("Date", date, Modifier.fillMaxWidth()) { date = it }
     }
 }
 
-@Composable
-private fun AmountField(model: AppModel, amount: String, onChange: (String) -> Unit) = OutlinedTextField(
-    value = amount,
-    onValueChange = onChange,
-    modifier = Modifier.fillMaxWidth(),
-    label = { Text("Amount (${CURRENCIES[model.currency]})") },
-    textStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-    singleLine = true,
-    shape = FieldShape,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-)
+/** Says exactly what will be saved, once the amount makes sense. */
+private fun saveLabel(model: AppModel, amount: String) = parseAmount(amount)?.let { "Save ${model.money(it)}" } ?: "Save"
 
 /** The Save button and any problem stay in view at the bottom, above the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FormScreen(
-    title: String, problem: String?, onBack: () -> Unit, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit,
+    title: String, problem: String?, onBack: () -> Unit, onSave: () -> Unit, save: String = "Save",
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
     Scaffold(
@@ -188,7 +178,7 @@ private fun FormScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(onClick = onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save") }
+                Button(onClick = onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(save) }
             }
         },
     ) { inner ->

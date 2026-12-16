@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Debt Tracker</string>
+    <string name="app_name">LentBook</string>
     <color name="icon_background">#17694A</color>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

@@ -44,6 +44,8 @@ class PreviewTest {
                             due = today.plusDays(20), note = "Groceries",
                         ),
                         Debt(person = "Jordan Lee", direction = Direction.LENT, cents = 420000, date = today.minusDays(20), note = "Laptop repair", payments = listOf(Payment(0, 140000, today.minusDays(3)))),
+                        Debt(person = "Maya", direction = Direction.BORROWED, cents = 300000, date = today.minusDays(100), note = "Rent", payments = listOf(Payment(0, 180000, today.minusDays(65)), Payment(0, 120000, today.minusDays(35)))),
+                        Debt(person = "Jordan Lee", direction = Direction.LENT, cents = 180000, date = today.minusDays(130), note = "Books", payments = listOf(Payment(0, 180000, today.minusDays(95)))),
                         Debt(person = "Priya", direction = Direction.BORROWED, cents = 45500, date = today.minusDays(2), note = "Dinner"),
                     )
                 )
@@ -66,9 +68,20 @@ class PreviewTest {
         ui.onNodeWithText("Record payback").performClick()
         shot("preview-payback")
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        ui.onNodeWithText("Add debt").performClick()
+        ui.waitForIdle()
+        ui.onNodeWithText("I lent").performClick()
+        shot("add-new-person")
+        ui.onNodeWithText("Maya").performClick()
+        ui.onNodeWithText("500", substring = true).performClick()
         shot("preview-add")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithText("Insights").performClick()
+        shot("preview-insights")
+        ui.onNodeWithText("Settings").performClick()
+        shot("preview-settings")
     }
 
     // Draws onto pictures, because Robolectric cannot write real PDF files.
@@ -87,5 +100,9 @@ class PreviewTest {
         }
     }
 
-    @Test @Config(qualifiers = "+night") fun dark() = shot("preview-dark")
+    @Test @Config(qualifiers = "+night") fun dark() {
+        shot("preview-dark")
+        ui.onNodeWithText("Insights").performClick()
+        shot("dark-insights")
+    }
 }

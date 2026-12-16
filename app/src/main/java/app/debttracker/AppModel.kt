@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** The add/edit form. [debt] is null when adding; [person] fills in the name. */
-class FormTarget(val debt: Debt?, val person: String = "")
+/** The add/edit form. [debt] is null when adding; [person] and [direction] are then filled in. */
+class FormTarget(val debt: Debt?, val person: String = "", val direction: Direction = Direction.LENT)
 
 /** A question before a change. [other] is an optional second way to go ahead. */
 class Confirmation(
@@ -30,6 +30,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private var contacts by mutableStateOf(store.contacts())
     var currency by mutableStateOf(prefs.getString("currency", null) ?: CURRENCIES.keys.first())
         private set
+    var tab by mutableStateOf(Tab.HOME)
     var filter by mutableStateOf(Filter.OPEN)
     var form by mutableStateOf<FormTarget?>(null)
     var paying by mutableStateOf<Debt?>(null)
@@ -42,7 +43,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var confirmation by mutableStateOf<Confirmation?>(null)
     var message by mutableStateOf<String?>(null)
 
-    val people: List<String> get() = debts.map { it.person }.distinctBy { it.lowercase() }.sorted()
+    /** Everyone I have debts with, most recently added first. */
+    val people: List<String> get() = debts.sortedByDescending { it.id }.map { it.person }.distinctBy { it.lowercase() }
 
     fun money(cents: Long) = formatMoney(cents, currency)
 

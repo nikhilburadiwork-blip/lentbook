@@ -1,6 +1,7 @@
 package app.debttracker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -26,50 +27,67 @@ class AppTest {
 
     private fun field(label: String) = ui.onNode(hasSetTextAction() and hasText(label))
 
-    private fun add(person: String, amount: String, borrowed: Boolean = false) {
-        ui.onNodeWithText("Add debt").performClick()
-        if (borrowed) ui.onNodeWithText("I borrowed").performClick()
+    private fun amount() = ui.onNode(hasSetTextAction() and hasContentDescription("Amount"))
+
+    private fun save() = ui.onNodeWithText("Save", substring = true).performClick()
+
+    private fun add(person: String, amount: String, button: String) {
+        ui.onNodeWithText(button).performClick()
         field("Person").performTextInput(person)
-        field("Amount (₹)").performTextInput(amount)
-        ui.onNodeWithText("Save").performClick()
+        amount().performTextInput(amount)
+        save()
     }
 
     @Test fun addPayBackAndReopen() {
         ui.onNodeWithText("No debts yet", substring = true).assertIsDisplayed()
-        ui.onNodeWithText("Add debt").performClick()
-        ui.onNodeWithText("Save").performClick()
+        ui.onNodeWithText("I lent").performClick()
+        save()
         ui.onNodeWithText("Enter a name.").assertIsDisplayed()
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        add("Sam", "50")
+        add("Sam", "50", "I lent")
         ui.onNodeWithText("owes you").assertIsDisplayed()
         ui.onNodeWithText("Sam").performClick()
 
         ui.onNodeWithText("Record payback").performClick()
-        field("Amount (₹)").performTextReplacement("60")
-        ui.onNodeWithText("Save").performClick()
+        amount().performTextReplacement("60")
+        save()
         ui.onNodeWithText("That is more than the amount left.").assertIsDisplayed()
-        field("Amount (₹)").performTextReplacement("20.10")
-        ui.onNodeWithText("Save").performClick()
+        amount().performTextReplacement("20.10")
+        save()
         ui.onNodeWithText("₹29.90 left").assertIsDisplayed()
 
         ui.onNodeWithText("Add phone or email").performClick()
         field("Email (optional)").performTextInput("sam")
-        ui.onNodeWithText("Save").performClick()
+        save()
         ui.onNodeWithText("Enter a valid email address.").assertIsDisplayed()
         field("Email (optional)").performTextReplacement("sam@example.com")
-        ui.onNodeWithText("Save").performClick()
+        save()
         ui.onNodeWithText("sam@example.com").assertIsDisplayed()
 
         ui.activityRule.scenario.recreate()
         ui.onNodeWithText("₹29.90 left").assertIsDisplayed()
 
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        add("Priya", "120", borrowed = true)
+        add("Priya", "120", "I borrowed")
         ui.onNodeWithText("Overall, you owe").assertIsDisplayed()
         ui.onNodeWithText("₹90.10").assertIsDisplayed()
 
+        // Picking someone already in the list, and a one-tap amount.
+        ui.onNodeWithText("I lent").performClick()
+        ui.onNodeWithText("Sam").performClick()
+        ui.onNodeWithText("₹500").performClick()
+        ui.onNodeWithText("Save ₹500.00").performClick()
+
+        ui.onNodeWithText("Insights").performClick()
+        ui.onNodeWithText("Who owes me most").assertExists()
+        ui.onNodeWithText("₹550.00").assertIsDisplayed()
+        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithText("Save backup").assertExists()
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Overall, you are owed").assertIsDisplayed()
+
         val stored = Store(RuntimeEnvironment.getApplication()).use { it.all() }
-        assertEquals(listOf(2990L, 12000L), stored.map { it.left })
+        assertEquals(listOf(2990L, 12000L, 50000L), stored.map { it.left })
     }
 }

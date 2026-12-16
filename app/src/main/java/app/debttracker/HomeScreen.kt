@@ -1,7 +1,5 @@
 package app.debttracker
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,37 +10,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,72 +40,63 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-import java.util.Currency
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(model: AppModel, list: LazyListState) {
+fun HomeScreen(model: AppModel, list: LazyListState, inner: PaddingValues) {
     val today = LocalDate.now()
     val groups = groupByPerson(model.debts, model.filter)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Debt Tracker", fontWeight = FontWeight.SemiBold) }, actions = { Menu(model) })
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { model.form = FormTarget(null) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-                Text("Add debt", Modifier.padding(start = 12.dp))
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(inner),
+        state = list,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        // Rows sit almost together so they read as one list.
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        item {
+            BalanceCard(model, overdue = model.debts.count { it.overdue(today) })
+            Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuickAdd("I lent", incoming(), Modifier.weight(1f)) { model.form = FormTarget(null, direction = Direction.LENT) }
+                QuickAdd("I borrowed", outgoing(), Modifier.weight(1f)) { model.form = FormTarget(null, direction = Direction.BORROWED) }
             }
-        },
-        snackbarHost = { Messages(model) },
-    ) { inner ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(inner),
-            state = list,
-            // The space at the bottom keeps the last person clear of the Add button.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-            // Rows sit almost together so they read as one list.
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            item {
-                BalanceCard(model, overdue = model.debts.count { it.overdue(today) })
-                Spacer(Modifier.height(20.dp))
-            }
-            item {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    Filter.entries.forEachIndexed { i, f ->
-                        SegmentedButton(
-                            selected = model.filter == f,
-                            onClick = { model.filter = f },
-                            shape = SegmentedButtonDefaults.itemShape(i, Filter.entries.size),
-                            label = { Text(f.label) },
-                        )
-                    }
+        }
+        item {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Filter.entries.forEachIndexed { i, f ->
+                    SegmentedButton(
+                        selected = model.filter == f,
+                        onClick = { model.filter = f },
+                        shape = SegmentedButtonDefaults.itemShape(i, Filter.entries.size),
+                        label = { Text(f.label) },
+                    )
                 }
-                Spacer(Modifier.height(12.dp))
             }
-            if (groups.isEmpty()) item {
-                Text(
-                    if (model.debts.isEmpty()) "No debts yet. Tap “Add debt” to record the first one." else "Nothing to show here.",
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 56.dp),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            itemsIndexed(groups, key = { _, g -> g.name.lowercase() }) { i, group ->
-                val top = if (i == 0) 20.dp else 4.dp
-                val bottom = if (i == groups.lastIndex) 20.dp else 4.dp
-                PersonRow(model, group, today, RoundedCornerShape(top, top, bottom, bottom))
-            }
+            Spacer(Modifier.height(12.dp))
+        }
+        if (groups.isEmpty()) item {
+            Text(
+                if (model.debts.isEmpty()) "No debts yet. Tap “I lent” or “I borrowed” to record the first one." else "Nothing to show here.",
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 56.dp),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        itemsIndexed(groups, key = { _, g -> g.name.lowercase() }) { i, group ->
+            val top = if (i == 0) 20.dp else 4.dp
+            val bottom = if (i == groups.lastIndex) 20.dp else 4.dp
+            PersonRow(model, group, today, RoundedCornerShape(top, top, bottom, bottom))
         }
     }
 }
+
+@Composable
+private fun QuickAdd(label: String, color: Color, modifier: Modifier, onClick: () -> Unit) =
+    Surface(onClick, modifier, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = color)
+            Text(label, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 
 @Composable
 private fun BalanceCard(model: AppModel, overdue: Int) {
@@ -207,45 +184,4 @@ private fun PersonRow(model: AppModel, group: PersonGroup, today: LocalDate, sha
             }
         }
     }
-}
-
-@Composable
-private fun Menu(model: AppModel) {
-    var open by remember { mutableStateOf(false) }
-    var choosingCurrency by rememberSaveable { mutableStateOf(false) }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let(model::writeBackup)
-    }
-    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(model::readBackup)
-    }
-    val export = rememberExport(model, person = null)
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Menu") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Currency: ${CURRENCIES[model.currency]} ${model.currency}") }, onClick = { open = false; choosingCurrency = true })
-            if (model.debts.isNotEmpty()) ExportItems(export) { open = false }
-            DropdownMenuItem(text = { Text("Save backup") }, onClick = { open = false; save.launch("debt-backup-${LocalDate.now()}.json") })
-            // Some file apps label JSON files differently, so allow any type and check the contents.
-            DropdownMenuItem(text = { Text("Open backup file") }, onClick = { open = false; restore.launch(arrayOf("*/*")) })
-        }
-    }
-    if (choosingCurrency) AlertDialog(
-        onDismissRequest = { choosingCurrency = false },
-        title = { Text("Currency") },
-        text = {
-            LazyColumn {
-                item { Text("This changes the symbol only. Amounts are not converted.") }
-                items(CURRENCIES.toList()) { (code, symbol) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = code == model.currency, onClick = { model.chooseCurrency(code) })
-                        TextButton(onClick = { model.chooseCurrency(code) }) {
-                            Text("$symbol  ${Currency.getInstance(code).displayName}")
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { choosingCurrency = false }) { Text("Done") } },
-    )
 }

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
                     paying != null -> PaybackForm(model, paying)
                     contact != null -> ContactForm(model, contact)
                     person != null -> PersonScreen(model, person)
-                    else -> HomeScreen(model, list)
+                    else -> TabScreen(model, list)
                 }
                 ConfirmationDialog(model)
             }

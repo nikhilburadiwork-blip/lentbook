@@ -66,6 +66,19 @@ class ModelTest {
         listOf("12" to "", "call me" to "", "" to "sam", "" to "sam@home").forEach { (p, e) -> assertNotNull(contactProblem(p, e)) }
     }
 
+    @Test fun months() {
+        val debts = listOf(debt(5000, 2000), debt(700, dir = Direction.BORROWED).copy(date = day.minusMonths(1)), debt(900).copy(date = day.minusYears(1)))
+        val months = monthlyTotals(debts, java.time.YearMonth.from(day), 2)
+        assertEquals(listOf(MonthTotal(java.time.YearMonth.of(2025, 12), 0, 700, 0), MonthTotal(java.time.YearMonth.of(2026, 1), 5000, 0, 2000)), months)
+    }
+
+    @Test fun chartScale() {
+        mapOf(0L to 100L, 100L to 100L, 101L to 200L, 250000L to 400000L, 420000L to 1000000L).forEach { (max, top) -> assertEquals(top, axisTop(max)) }
+        mapOf(0L to "₹0", 50L to "₹0.5", 50000L to "₹500", 200000L to "₹2K", 20000000L to "₹2L", 5000000000L to "₹5Cr")
+            .forEach { (cents, text) -> assertEquals(text, shortMoney(cents, "INR")) }
+        assertEquals("$2M", shortMoney(200000000L, "USD"))
+    }
+
     @Test fun rules() {
         assertNull(debtProblem("Sam", 100, day, day, 0))
         assertNotNull(debtProblem(" ", 100, day, null, 0))

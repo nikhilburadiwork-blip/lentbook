@@ -1,10 +1,16 @@
-# Debt Tracker
+# LentBook
 
-An Android app for keeping track of money you lend and borrow, and what has been paid back. Everything stays on your phone: there is no account, and the app has no internet access.
+**Know who owes what, until it's all settled.**
 
-| Home | One person | Record a payback | Add a debt | Dark mode |
-|---|---|---|---|---|
-| ![Home screen with the overall balance and a list of people](docs/home.png) | ![One person's debts with progress and history](docs/person.png) | ![Payback form](docs/payback.png) | ![Add debt form](docs/add.png) | ![Home screen in dark mode](docs/dark.png) |
+LentBook is an Android app for keeping track of money you lend and borrow. Record a debt in a few taps, add paybacks as they happen, and see what's left with each person. Your debts are stored on your phone: no sign-up, no ads, and the app has no internet access.
+
+| Home | Insights | Add a debt | One person |
+|---|---|---|---|
+| ![Home screen with the overall balance and a list of people](docs/home.png) | ![Monthly chart and largest balances](docs/insights.png) | ![Choosing a person and an amount](docs/add.png) | ![One person's debts with progress and history](docs/person.png) |
+
+| Record a payback | Settings | Dark mode |
+|---|---|---|
+| ![Payback form](docs/payback.png) | ![Currency, downloads, and backup](docs/settings.png) | ![Home screen in dark mode](docs/dark.png) |
 
 ## Features
 
@@ -12,11 +18,13 @@ An Android app for keeping track of money you lend and borrow, and what has been
 - Record full or partial paybacks; the amount left is worked out for you
 - See your overall balance, what each person owes, and overdue debts
 - Open a person to see each debt, how much is paid back, and its history
+- See what was lent, borrowed, and paid back in each of the last six months, and who owes the most
 - Filter by open, settled, or all
 - Keep an optional phone number and email for each person, and tap to call or write
 - Download a PDF statement ([example](docs/statement.png)) or a CSV file, for one person or everyone
 - Save a backup to a file and open it again, either adding to your debts or replacing them
-- Shows amounts in rupees (₹) by default; seven other currencies are in the menu (changing it does not convert amounts)
+- Works with Android's own backup, so a copy can be kept in your Google account if you have that turned on
+- Shows amounts in rupees (₹) by default; seven other currencies are in Settings (changing it does not convert amounts)
 
 Requires Android 8 or newer.
 
@@ -40,5 +48,7 @@ Written in Kotlin with Jetpack Compose; data is stored in SQLite. The source is 
 - `Backup.kt`: the backup file format
 - `Export.kt`, `ExportMenu.kt`: PDF and CSV downloads
 - `AppModel.kt`: app state and actions
-- `HomeScreen.kt`, `PersonScreen.kt`, `DebtForm.kt`: the screens
+- `Tabs.kt`: the three main tabs
+- `HomeScreen.kt`, `Insights.kt`, `SettingsScreen.kt`, `PersonScreen.kt`, `DebtForm.kt`: the screens
+- `MoneyEntry.kt`: choosing a person and an amount
 - `Theme.kt`: colours and the initials circles
