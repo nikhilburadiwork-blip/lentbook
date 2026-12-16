@@ -93,8 +93,16 @@ class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 3) {
         writableDatabase.delete("debts", "id = ?", arrayOf(debtId.toString()))
     }
 
-    fun addPayment(debtId: Long, cents: Long, date: LocalDate) {
-        insertPayment(writableDatabase, debtId, cents, date)
+    /** Adds all the payments, or none of them if any part fails. */
+    fun addPayments(parts: List<Pair<Debt, Long>>, date: LocalDate) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for ((debt, cents) in parts) insertPayment(db, debt.id, cents, date)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun deletePayment(paymentId: Long) {

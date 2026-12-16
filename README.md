@@ -16,6 +16,7 @@ LentBook is an Android app for keeping track of money you lend and borrow. Recor
 
 - Record money you lent or borrowed, with an optional due date and note
 - Record full or partial paybacks; the amount left is worked out for you
+- Record one payback for all of a person's debts; it pays off the oldest first
 - See your overall balance, what each person owes, and overdue debts
 - Open a person to see each debt, how much is paid back, and its history
 - See what was lent, borrowed, and paid back each month, for the last six months or any year, for everyone or one person

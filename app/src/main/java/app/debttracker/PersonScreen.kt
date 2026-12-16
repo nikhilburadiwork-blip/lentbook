@@ -99,6 +99,25 @@ private fun Header(model: AppModel, group: PersonGroup) {
             Text(if (group.net > 0) "owes you" else "you owe", color = muted)
         }
         ContactDetails(model, model.contactOf(group.name))
+        PayAll(model, group)
+    }
+}
+
+/** One payback for several debts. Money owed each way is kept apart, as a payback only goes one way. */
+@Composable
+private fun PayAll(model: AppModel, group: PersonGroup) {
+    val open = group.shown.filter { !it.settled }.groupBy { it.direction }
+    Direction.entries.forEach { direction ->
+        val debts = open[direction].orEmpty()
+        if (debts.size > 1) Button(onClick = { model.paying = debts }, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) {
+            Text(
+                when {
+                    open.size == 1 -> "Record payback for all"
+                    direction == Direction.LENT -> "Record payback to me"
+                    else -> "Record payback by me"
+                }
+            )
+        }
     }
 }
 
@@ -183,7 +202,7 @@ private fun DebtCard(model: AppModel, debt: Debt, today: LocalDate) {
                     }
                 }
             }
-            if (!debt.settled) Button(onClick = { model.paying = debt }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Record payback") }
+            if (!debt.settled) Button(onClick = { model.paying = listOf(debt) }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Record payback") }
         }
     }
 }

@@ -39,7 +39,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var filter by mutableStateOf(Filter.OPEN)
     var form by mutableStateOf<FormTarget?>(null)
     var expenseForm by mutableStateOf<ExpenseTarget?>(null)
-    var paying by mutableStateOf<Debt?>(null)
+
+    /** The debts a payback is being recorded for: one, or several in the same direction. Empty when not recording. */
+    var paying by mutableStateOf<List<Debt>>(emptyList())
 
     /** Whose page is open, if any. */
     var person by mutableStateOf<String?>(null)
@@ -110,9 +112,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         reload()
     }
 
-    fun savePayback(debt: Debt, cents: Long, date: LocalDate) {
-        store.addPayment(debt.id, cents, date)
-        paying = null
+    fun savePayback(debts: List<Debt>, cents: Long, date: LocalDate) {
+        store.addPayments(splitPayback(debts, cents), date)
+        paying = emptyList()
         reload()
     }
 

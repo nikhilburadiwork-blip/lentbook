@@ -87,6 +87,16 @@ class ModelTest {
         assertEquals(emptyList<Int>(), yearsOf(emptyList()))
     }
 
+    @Test fun splitting() {
+        val new = debt(800).copy(id = 1)
+        val old = debt(500, 100).copy(id = 2, date = day.minusDays(3))
+        val done = debt(50, 50).copy(id = 3, date = day.minusDays(9))
+        val all = listOf(new, old, done)
+        assertEquals(listOf(old to 400L, new to 800L), splitPayback(all, 1200))
+        assertEquals(listOf(old to 400L, new to 1L), splitPayback(all, 401))
+        assertEquals(listOf(old to 300L), splitPayback(all, 300))
+    }
+
     @Test fun chartScale() {
         mapOf(0L to 100L, 100L to 100L, 101L to 200L, 250000L to 400000L, 420000L to 1000000L).forEach { (max, top) -> assertEquals(top, axisTop(max)) }
         mapOf(0L to "₹0", 50L to "₹0.5", 50000L to "₹500", 200000L to "₹2K", 20000000L to "₹2L", 5000000000L to "₹5Cr")

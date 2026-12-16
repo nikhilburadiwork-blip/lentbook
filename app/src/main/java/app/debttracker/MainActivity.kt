@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     form != null -> DebtForm(model, form)
                     expense != null -> ExpenseForm(model, expense)
-                    paying != null -> PaybackForm(model, paying)
+                    paying.isNotEmpty() -> PaybackForm(model, paying)
                     contact != null -> ContactForm(model, contact)
                     person != null -> PersonScreen(model, person)
                     else -> TabScreen(model, list)

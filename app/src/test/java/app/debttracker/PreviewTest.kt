@@ -3,12 +3,15 @@ package app.debttracker
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -49,6 +52,8 @@ class PreviewTest {
                         Debt(person = "Maya", direction = Direction.BORROWED, cents = 300000, date = today.minusDays(100), note = "Rent", payments = listOf(Payment(0, 180000, today.minusDays(65)), Payment(0, 120000, today.minusDays(35)))),
                         Debt(person = "Jordan Lee", direction = Direction.LENT, cents = 180000, date = today.minusDays(130), note = "Books", payments = listOf(Payment(0, 180000, today.minusDays(95)))),
                         Debt(person = "Priya", direction = Direction.BORROWED, cents = 45500, date = today.minusDays(2), note = "Dinner"),
+                        Debt(person = "Sam", direction = Direction.LENT, cents = 80000, date = today.minusDays(15), note = "Shoes"),
+                        Debt(person = "Sam", direction = Direction.LENT, cents = 50000, date = today.minusDays(25), note = "Lunch"),
                     ),
                     expenses = listOf(
                         Expense(category = "Appliances", cents = 3200000, date = today.minusDays(34), note = "Fridge"),
@@ -117,6 +122,15 @@ class PreviewTest {
         listOf("preview-statement" to 0, "statement-long-2" to 2).forEach { (name, i) ->
             File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }.outputStream().use { pages[i].compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+
+    @Test fun payAll() {
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Sam"))
+        ui.onNodeWithText("Sam").performClick()
+        shot("pay-all-person")
+        ui.onNodeWithText("Record payback for all").performClick()
+        ui.onNodeWithText("Half").performClick()
+        shot("pay-all-form")
     }
 
     @Test @Config(qualifiers = "+night") fun dark() {

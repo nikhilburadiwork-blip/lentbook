@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -119,8 +120,10 @@ fun DebtForm(model: AppModel, target: FormTarget) {
 }
 
 @Composable
-fun PaybackForm(model: AppModel, debt: Debt) {
-    var amount by rememberSaveable { mutableStateOf(plainAmount(debt.left)) }
+fun PaybackForm(model: AppModel, debts: List<Debt>) {
+    val person = debts.first().person
+    val left = debts.sumOf { it.left }
+    var amount by rememberSaveable { mutableStateOf(plainAmount(left)) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -128,25 +131,36 @@ fun PaybackForm(model: AppModel, debt: Debt) {
         title = "Record payback",
         save = saveLabel(model, amount),
         problem = problem,
-        onBack = { model.paying = null },
+        onBack = { model.paying = emptyList() },
         onSave = {
             val cents = parseAmount(amount)
-            problem = paybackProblem(cents, debt.left)
-            if (problem == null) model.savePayback(debt, cents!!, date)
+            problem = paybackProblem(cents, left)
+            if (problem == null) model.savePayback(debts, cents!!, date)
         },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Avatar(debt.person)
+            Avatar(person)
             Column {
                 Text(
-                    if (debt.direction == Direction.LENT) "${debt.person} pays you back" else "You pay ${debt.person} back",
+                    if (debts.first().direction == Direction.LENT) "$person pays you back" else "You pay $person back",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text("${model.money(debt.left)} left to pay", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "${model.money(left)} left to pay" + if (debts.size > 1) " on ${debts.size} debts" else "",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        val half = if (debt.left >= 2) listOf("Half" to plainAmount(debt.left / 2)) else emptyList()
-        AmountEntry(model, amount, half + ("Full amount" to plainAmount(debt.left))) { amount = it; problem = null }
+        val half = if (left >= 2) listOf("Half" to plainAmount(left / 2)) else emptyList()
+        AmountEntry(model, amount, half + ("Full amount" to plainAmount(left))) { amount = it; problem = null }
+        val cents = parseAmount(amount)
+        if (debts.size > 1 && cents != null && cents <= left) {
+            val cleared = splitPayback(debts, cents).count { (debt, part) -> part == debt.left }
+            Text(
+                if (cents == left) "Clears all ${debts.size} debts."
+                else "Pays the oldest debt first. Clears $cleared of ${debts.size} debts, with ${model.money(left - cents)} still to pay.",
+                Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         DateField("Date", date, Modifier.fillMaxWidth()) { date = it }
     }
 }

@@ -16,7 +16,7 @@ class StoreTest {
         Store(RuntimeEnvironment.getApplication()).use { store ->
             store.save(Debt(person = "Sam", direction = Direction.LENT, cents = 5000, date = day))
             val saved = store.all().single()
-            store.addPayment(saved.id, 1000, day)
+            store.addPayments(listOf(saved to 1000L), day)
             store.save(saved.copy(cents = 6000, due = day))
             assertEquals(5000, store.all().single().left)
             store.replaceAll(store.all() + Debt(person = "Al", direction = Direction.BORROWED, cents = 1, date = day))
@@ -64,13 +64,26 @@ class StoreTest {
         val day = LocalDate.of(2026, 1, 10)
         val model = AppModel(RuntimeEnvironment.getApplication())
         listOf("Sam", "Sam", "Al").forEach { model.saveDebt(Debt(person = it, direction = Direction.LENT, cents = 100, date = day)) }
-        model.savePayback(model.debts.first(), 40, day)
+        model.savePayback(model.debts.take(1), 40, day)
         model.saveContact("Sam", "12345", "", " Samir ")
         assertEquals(listOf("Samir", "Samir", "Al"), model.debts.map { it.person })
         assertEquals(60, model.debts.first().left)
         assertEquals("12345", model.contactOf("samir").phone)
         assertEquals("", model.contactOf("Sam").phone)
         assertEquals(listOf(true, false, false), listOf("al", "SAMIR", "New").map { model.nameTaken("Samir", it) })
+    }
+
+    @Test fun onePaybackCoversSeveralDebts() {
+        val day = LocalDate.of(2026, 1, 10)
+        val model = AppModel(RuntimeEnvironment.getApplication())
+        listOf(800L to day, 500L to day.minusDays(5)).forEach { (cents, date) ->
+            model.saveDebt(Debt(person = "Sam", direction = Direction.LENT, cents = cents, date = date))
+        }
+        model.savePayback(model.debts, 600, day)
+        assertEquals(listOf(700L, 0L), model.debts.map { it.left })
+        model.savePayback(model.debts, 700, day)
+        assertEquals(listOf(0L, 0L), model.debts.map { it.left })
+        assertEquals(listOf(2, 1), model.debts.map { it.payments.size })
     }
 
     @Test fun addingAFileKeepsExpenses() {

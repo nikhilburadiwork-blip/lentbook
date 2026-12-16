@@ -115,7 +115,17 @@ class AppTest {
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Overall, you are owed").assertIsDisplayed()
 
+        // One payback for both of Sam's debts: first part of it, then the rest.
+        ui.onNodeWithText("Sam").performScrollTo().performClick()
+        ui.onNodeWithText("Record payback for all").performClick()
+        ui.onNodeWithText("Clears all 2 debts.").assertIsDisplayed()
+        amount().performTextReplacement("29.90")
+        ui.onNodeWithText("Clears 1 of 2 debts", substring = true).assertIsDisplayed()
+        save()
+        ui.onNodeWithText("Record payback for all").assertDoesNotExist()
+        ui.onNodeWithText("₹500.00 left").assertExists()
+
         val stored = Store(RuntimeEnvironment.getApplication()).use { it.all() }
-        assertEquals(listOf(2990L, 12000L, 50000L), stored.map { it.left })
+        assertEquals(listOf(0L, 12000L, 50000L), stored.map { it.left })
     }
 }

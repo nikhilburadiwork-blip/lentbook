@@ -126,6 +126,16 @@ fun contactProblem(phone: String, email: String): String? = when {
     else -> null
 }
 
+/** Shares one payback between [debts], oldest first. Returns each debt it reaches and how much goes to it. */
+fun splitPayback(debts: List<Debt>, cents: Long): List<Pair<Debt, Long>> {
+    var rest = cents
+    return debts.filter { !it.settled }.sortedWith(compareBy({ it.date }, { it.id })).mapNotNull { debt ->
+        val part = minOf(rest, debt.left)
+        rest -= part
+        if (part > 0) debt to part else null
+    }
+}
+
 fun paybackProblem(cents: Long?, left: Long): String? = when {
     cents == null -> "Enter an amount above zero, like 50 or 49.99."
     cents > left -> "That is more than the amount left."
