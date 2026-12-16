@@ -4,9 +4,11 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -93,6 +95,10 @@ class PreviewTest {
         ui.waitForIdle()
         ui.onNodeWithText("Insights").performClick()
         shot("preview-insights")
+        ui.onNodeWithContentDescription("Period: Last 6 months").performClick()
+        ui.onNodeWithText("${LocalDate.now().year}").performClick()
+        ui.onNodeWithText("Jordan Lee").performScrollTo().performClick()
+        shot("insights-year-person")
         ui.onNodeWithText("Settings").performClick()
         shot("preview-settings")
     }

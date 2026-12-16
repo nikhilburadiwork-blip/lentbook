@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
@@ -93,6 +95,20 @@ class AppTest {
 
         ui.onNodeWithText("Insights").performClick()
         ui.onNodeWithText("Who owes me most").assertExists()
+        ui.onNodeWithText("₹550.00").assertIsDisplayed()
+
+        // Choosing a person from the list, then everyone again, then a person and a year from the menus.
+        ui.onNodeWithText("₹20.10").assertIsDisplayed()
+        ui.onNodeWithText("Priya").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Person: Priya").assertIsDisplayed()
+        ui.onNodeWithText("₹550.00").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Person: Priya").performClick()
+        ui.onNodeWithText("Everyone").performClick()
+        ui.onNodeWithText("₹550.00").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Period: Last 6 months").performClick()
+        val year = java.time.LocalDate.now().year
+        ui.onNodeWithText("$year").performClick()
+        ui.onNodeWithText("$year, total").assertIsDisplayed()
         ui.onNodeWithText("₹550.00").assertIsDisplayed()
         ui.onNodeWithText("Settings").performClick()
         ui.onNodeWithText("Save backup").assertExists()

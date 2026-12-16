@@ -81,6 +81,12 @@ class ModelTest {
         assertEquals(listOf(MonthTotal(java.time.YearMonth.of(2025, 12), 0, 700, 0), MonthTotal(java.time.YearMonth.of(2026, 1), 5000, 0, 2000)), months)
     }
 
+    @Test fun years() {
+        val debts = listOf(debt(5000, 2000).copy(date = day.minusYears(2)), debt(900))
+        assertEquals(listOf(2026, 2024), yearsOf(debts))
+        assertEquals(emptyList<Int>(), yearsOf(emptyList()))
+    }
+
     @Test fun chartScale() {
         mapOf(0L to 100L, 100L to 100L, 101L to 200L, 250000L to 400000L, 420000L to 1000000L).forEach { (max, top) -> assertEquals(top, axisTop(max)) }
         mapOf(0L to "₹0", 50L to "₹0.5", 50000L to "₹500", 200000L to "₹2K", 20000000L to "₹2L", 5000000000L to "₹5Cr")
