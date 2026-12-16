@@ -4,11 +4,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-data class Backup(val currency: String, val debts: List<Debt>, val contacts: List<Contact> = emptyList()) {
+data class Backup(
+    val currency: String, val debts: List<Debt>, val contacts: List<Contact> = emptyList(), val expenses: List<Expense> = emptyList(),
+) {
 
     fun toJson(): String = JSONObject()
         .put("app", APP)
-        .put("version", 2)
+        .put("version", 3)
         .put("currency", currency)
         .put("debts", JSONArray(debts.map { d ->
             JSONObject()
@@ -23,6 +25,9 @@ data class Backup(val currency: String, val debts: List<Debt>, val contacts: Lis
                 }))
         }))
         .put("contacts", JSONArray(contacts.map { JSONObject().put("name", it.name).put("phone", it.phone).put("email", it.email) }))
+        .put("expenses", JSONArray(expenses.map {
+            JSONObject().put("category", it.category).put("cents", it.cents).put("date", it.date.toString()).put("note", it.note)
+        }))
         .toString(2)
 
     companion object {
@@ -31,12 +36,17 @@ data class Backup(val currency: String, val debts: List<Debt>, val contacts: Lis
         /** Returns null unless the whole file is a valid backup, so a bad file never replaces good data. */
         fun fromJson(text: String): Backup? = runCatching {
             val root = JSONObject(text)
-            require(root.getString("app") == APP && root.getInt("version") in 1..2)
+            require(root.getString("app") == APP && root.getInt("version") in 1..3)
             val currency = root.getString("currency")
             require(currency in CURRENCIES)
             // Version 1 files have no contacts.
             val contacts = root.optJSONArray("contacts")?.objects().orEmpty().map { c ->
                 Contact(c.getString("name"), c.getString("phone"), c.getString("email")).also { require(it.name.isNotBlank()) }
+            }
+            // Files before version 3 have no expenses.
+            val expenses = root.optJSONArray("expenses")?.objects().orEmpty().map { e ->
+                Expense(0, e.getString("category"), e.getLong("cents"), LocalDate.parse(e.getString("date")), e.getString("note"))
+                    .also { require(it.category.isNotBlank() && it.cents > 0) }
             }
             Backup(currency, root.getJSONArray("debts").objects().map { d ->
                 Debt(
@@ -53,7 +63,7 @@ data class Backup(val currency: String, val debts: List<Debt>, val contacts: Lis
                     require(debt.person.isNotBlank() && debt.cents > 0 && debt.left >= 0)
                     require(debt.payments.all { it.cents > 0 })
                 }
-            }, contacts)
+            }, contacts, expenses)
         }.getOrNull()
 
         private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }

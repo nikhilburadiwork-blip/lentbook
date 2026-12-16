@@ -17,11 +17,12 @@ import androidx.compose.ui.text.font.FontWeight
 
 enum class Tab(val label: String, val title: String, val icon: Int) {
     HOME("Home", "LentBook", R.drawable.ic_home),
+    EXPENSES("Expenses", "Expenses", R.drawable.ic_receipt),
     INSIGHTS("Insights", "Insights", R.drawable.ic_chart),
     SETTINGS("Settings", "Settings", R.drawable.ic_settings),
 }
 
-/** The three main screens, with the bar at the bottom that switches between them. */
+/** The main screens, with the bar at the bottom that switches between them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabScreen(model: AppModel, homeList: LazyListState) {
@@ -44,6 +45,7 @@ fun TabScreen(model: AppModel, homeList: LazyListState) {
     ) { inner: PaddingValues ->
         when (model.tab) {
             Tab.HOME -> HomeScreen(model, homeList, inner)
+            Tab.EXPENSES -> ExpensesScreen(model, inner)
             Tab.INSIGHTS -> InsightsScreen(model, inner)
             Tab.SETTINGS -> SettingsScreen(model, inner)
         }

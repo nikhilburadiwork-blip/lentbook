@@ -79,6 +79,18 @@ class AppTest {
         ui.onNodeWithText("₹500").performClick()
         ui.onNodeWithText("Save ₹500.00").performClick()
 
+        // An expense never changes what people owe.
+        ui.onNodeWithText("Expenses").performClick()
+        ui.onNodeWithText("Add expense").performClick()
+        amount().performTextInput("30000")
+        save()
+        ui.onNodeWithText("Choose or type a category.").assertIsDisplayed()
+        ui.onNodeWithText("Appliances").performClick()
+        field("What was it? (optional)").performTextInput("Fridge")
+        save()
+        ui.onNodeWithText("Fridge").assertIsDisplayed()
+        ui.onNodeWithText("₹30,000.00 this month").assertIsDisplayed()
+
         ui.onNodeWithText("Insights").performClick()
         ui.onNodeWithText("Who owes me most").assertExists()
         ui.onNodeWithText("₹550.00").assertIsDisplayed()

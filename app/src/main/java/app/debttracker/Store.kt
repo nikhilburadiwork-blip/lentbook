@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 
-class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 2) {
+class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 3) {
 
     override fun onConfigure(db: SQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
 
@@ -30,12 +30,23 @@ class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 2) {
         )
         db.execSQL("CREATE INDEX payments_by_debt ON payments(debt_id)")
         createContacts(db)
+        createExpenses(db)
     }
 
     // When the tables change, migrate here. Never drop them: this is the user's only copy.
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createContacts(db)
+        if (oldVersion < 3) createExpenses(db)
     }
+
+    private fun createExpenses(db: SQLiteDatabase) = db.execSQL(
+        """CREATE TABLE expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL,
+            cents INTEGER NOT NULL CHECK (cents > 0),
+            date TEXT NOT NULL,
+            note TEXT NOT NULL)"""
+    )
 
     /** [key] is the lowercase name, which is how debts are grouped into people. */
     private fun createContacts(db: SQLiteDatabase) = db.execSQL(
@@ -101,29 +112,65 @@ class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 2) {
         else insertContact(writableDatabase, contact, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Moves a person's debts and contact to a new name, all or nothing. */
+    fun rename(from: String, to: Contact) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            // Matched here rather than in SQL, whose LOWER only handles English letters.
+            all().filter { it.person.equals(from, ignoreCase = true) }.forEach { save(it.copy(person = to.name)) }
+            deleteContact(from)
+            saveContact(to)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun deleteContact(name: String) {
         writableDatabase.delete("contacts", "key = ?", arrayOf(name.lowercase()))
     }
 
+    fun expenses(): List<Expense> =
+        readableDatabase.rawQuery("SELECT id, category, cents, date, note FROM expenses ORDER BY id", null).use { c ->
+            buildList {
+                while (c.moveToNext()) add(Expense(c.getLong(0), c.getString(1), c.getLong(2), LocalDate.parse(c.getString(3)), c.getString(4)))
+            }
+        }
+
+    /** Adds the expense when its id is 0, otherwise updates it. */
+    fun saveExpense(expense: Expense) {
+        if (expense.id == 0L) insertExpense(writableDatabase, expense)
+        else writableDatabase.update("expenses", values(expense), "id = ?", arrayOf(expense.id.toString()))
+    }
+
+    fun deleteExpense(id: Long) {
+        writableDatabase.delete("expenses", "id = ?", arrayOf(id.toString()))
+    }
+
     /** Swaps everything for this data. If any part fails, the old data stays. */
-    fun replaceAll(debts: List<Debt>, contacts: List<Contact> = emptyList()) = import(debts, contacts, replace = true)
+    fun replaceAll(debts: List<Debt>, contacts: List<Contact> = emptyList(), expenses: List<Expense> = emptyList()) =
+        import(debts, contacts, expenses, replace = true)
 
     /** Adds this data to what is already here. Existing contacts win over imported ones. */
-    fun addAll(debts: List<Debt>, contacts: List<Contact>) = import(debts, contacts, replace = false)
+    fun addAll(debts: List<Debt>, contacts: List<Contact>, expenses: List<Expense>) =
+        import(debts, contacts, expenses, replace = false)
 
-    private fun import(debts: List<Debt>, contacts: List<Contact>, replace: Boolean) {
+    private fun import(debts: List<Debt>, contacts: List<Contact>, expenses: List<Expense>, replace: Boolean) {
         val db = writableDatabase
         db.beginTransaction()
         try {
             if (replace) {
                 db.delete("debts", null, null)
                 db.delete("contacts", null, null)
+                db.delete("expenses", null, null)
             }
             for (debt in debts) {
                 val id = insert(db, debt)
                 for (p in debt.payments) insertPayment(db, id, p.cents, p.date)
             }
             for (contact in contacts) insertContact(db, contact, SQLiteDatabase.CONFLICT_IGNORE)
+            for (expense in expenses) insertExpense(db, expense)
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -140,6 +187,15 @@ class Store(context: Context) : SQLiteOpenHelper(context, "debts.db", null, 2) {
     }
 
     private fun insert(db: SQLiteDatabase, debt: Debt) = db.insertOrThrow("debts", null, values(debt))
+
+    private fun insertExpense(db: SQLiteDatabase, expense: Expense) = db.insertOrThrow("expenses", null, values(expense))
+
+    private fun values(expense: Expense) = ContentValues().apply {
+        put("category", expense.category)
+        put("cents", expense.cents)
+        put("date", expense.date.toString())
+        put("note", expense.note)
+    }
 
     private fun insertPayment(db: SQLiteDatabase, debtId: Long, cents: Long, date: LocalDate) {
         db.insertOrThrow("payments", null, ContentValues().apply {

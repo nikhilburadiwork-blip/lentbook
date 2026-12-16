@@ -133,7 +133,7 @@ private fun PersonMenu(model: AppModel, name: String) {
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Person options") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Edit phone and email") }, onClick = { open = false; model.editingContact = name })
+            DropdownMenuItem(text = { Text("Edit name, phone, or email") }, onClick = { open = false; model.editingContact = name })
             ExportItems(export) { open = false }
         }
     }

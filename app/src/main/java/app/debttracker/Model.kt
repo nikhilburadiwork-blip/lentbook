@@ -33,6 +33,16 @@ data class Debt(
 /** Optional ways to reach a person. Matched to their debts by name, ignoring case. */
 data class Contact(val name: String, val phone: String = "", val email: String = "")
 
+/** Money spent that is not paid back, such as a fridge. Kept apart from debts. */
+data class Expense(val id: Long = 0, val category: String, val cents: Long, val date: LocalDate, val note: String = "")
+
+/** Suggestions for the expense form. Any other category can be typed. */
+val CATEGORIES = listOf("Home", "Appliances", "Food", "Bills", "Travel", "Health")
+
+/** Each category with its total, largest first. */
+fun totalsByCategory(expenses: List<Expense>): List<Pair<String, Long>> =
+    expenses.groupBy { it.category.lowercase() }.values.map { all -> all.first().category to all.sumOf { it.cents } }.sortedByDescending { it.second }
+
 /** [net] covers all of a person's debts (positive: they owe me); [shown] only those in the filter. */
 data class PersonGroup(val name: String, val net: Long, val shown: List<Debt>)
 
@@ -100,6 +110,12 @@ fun debtProblem(person: String, cents: Long?, date: LocalDate, due: LocalDate?, 
     cents == null -> "Enter an amount above zero, like 50 or 49.99."
     due != null && due < date -> "The due date is before the debt date."
     cents < alreadyPaid -> "More than this is already paid back."
+    else -> null
+}
+
+fun expenseProblem(category: String, cents: Long?): String? = when {
+    cents == null -> "Enter an amount above zero, like 50 or 49.99."
+    category.isBlank() -> "Choose or type a category."
     else -> null
 }
 

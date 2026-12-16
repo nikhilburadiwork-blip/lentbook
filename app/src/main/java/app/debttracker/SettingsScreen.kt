@@ -44,6 +44,9 @@ fun SettingsScreen(model: AppModel, inner: PaddingValues) {
         uri?.let(model::readBackup)
     }
     val export = rememberExport(model, person = null)
+    val expenses = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        uri?.let(model::writeExpensesCsv)
+    }
     val context = LocalContext.current
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
 
@@ -58,16 +61,20 @@ fun SettingsScreen(model: AppModel, inner: PaddingValues) {
                 Setting("CSV file", "Opens in Excel or Google Sheets", export.csv),
             ),
         )
+        if (model.expenses.isNotEmpty()) Section(
+            "Download expenses",
+            listOf(Setting("CSV file", "Opens in Excel or Google Sheets") { expenses.launch("expenses-${LocalDate.now()}.csv") }),
+        )
         Section(
             "Backup",
             listOf(
                 Setting("Save backup", "Keep a copy somewhere other than this phone") { save.launch("debt-backup-${LocalDate.now()}.json") },
                 // Some file apps label JSON files differently, so allow any type and check the contents.
-                Setting("Open backup file", "Add to your debts, or replace them") { restore.launch(arrayOf("*/*")) },
+                Setting("Open backup file", "Add to what you have, or replace it") { restore.launch(arrayOf("*/*")) },
             ),
         )
         Text(
-            "Your debts are stored on this phone. If backup is turned on in your phone's Google settings, Android also keeps a copy in your Google account.\n\nVersion $version",
+            "Your debts and expenses are stored on this phone. If backup is turned on in your phone's Google settings, Android also keeps a copy in your Google account.\n\nVersion $version",
             Modifier.padding(start = 4.dp, top = 24.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

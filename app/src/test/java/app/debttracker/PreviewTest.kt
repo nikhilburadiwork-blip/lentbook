@@ -47,7 +47,13 @@ class PreviewTest {
                         Debt(person = "Maya", direction = Direction.BORROWED, cents = 300000, date = today.minusDays(100), note = "Rent", payments = listOf(Payment(0, 180000, today.minusDays(65)), Payment(0, 120000, today.minusDays(35)))),
                         Debt(person = "Jordan Lee", direction = Direction.LENT, cents = 180000, date = today.minusDays(130), note = "Books", payments = listOf(Payment(0, 180000, today.minusDays(95)))),
                         Debt(person = "Priya", direction = Direction.BORROWED, cents = 45500, date = today.minusDays(2), note = "Dinner"),
-                    )
+                    ),
+                    expenses = listOf(
+                        Expense(category = "Appliances", cents = 3200000, date = today.minusDays(34), note = "Fridge"),
+                        Expense(category = "Home", cents = 1850000, date = today.minusDays(9), note = "Kitchen paint"),
+                        Expense(category = "Home", cents = 640000, date = today.minusDays(38), note = "Plumbing"),
+                        Expense(category = "Bills", cents = 214000, date = today.minusDays(4), note = "Electricity"),
+                    ),
                 )
                 it.saveContact(Contact("Alex", "+91 98765 43210", "alex@example.com"))
             }
@@ -76,6 +82,13 @@ class PreviewTest {
         ui.onNodeWithText("Maya").performClick()
         ui.onNodeWithText("500", substring = true).performClick()
         shot("preview-add")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithText("Expenses").performClick()
+        shot("preview-expenses")
+        ui.onNodeWithText("Add expense").performClick()
+        ui.onNodeWithText("Home").performClick()
+        shot("add-expense")
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.waitForIdle()
         ui.onNodeWithText("Insights").performClick()

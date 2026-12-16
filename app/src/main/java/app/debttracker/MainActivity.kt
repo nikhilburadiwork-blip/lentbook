@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
                 // Kept here so the list stays where it was after another screen closes.
                 val list = rememberLazyListState()
                 val form = model.form
+                val expense = model.expenseForm
                 val paying = model.paying
                 val contact = model.editingContact
                 val person = model.person?.let { name ->
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
                 }
                 when {
                     form != null -> DebtForm(model, form)
+                    expense != null -> ExpenseForm(model, expense)
                     paying != null -> PaybackForm(model, paying)
                     contact != null -> ContactForm(model, contact)
                     person != null -> PersonScreen(model, person)

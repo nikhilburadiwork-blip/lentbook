@@ -61,6 +61,15 @@ class ModelTest {
         assertEquals(3, lines.size)
     }
 
+    @Test fun expenses() {
+        val list = listOf(Expense(1, "Home", 500, day), Expense(2, "Appliances", 900, day.minusDays(1), "Fridge, new"), Expense(3, "home", 600, day))
+        assertEquals(listOf("Home" to 1100L, "Appliances" to 900L), totalsByCategory(list))
+        assertEquals("2026-01-09,Appliances,9.00,INR,\"Fridge, new\"", expensesCsvOf(list, "INR").lines()[1])
+        assertNull(expenseProblem("Home", 1))
+        assertNotNull(expenseProblem(" ", 1))
+        assertNotNull(expenseProblem("Home", null))
+    }
+
     @Test fun contactRules() {
         listOf("" to "", "+91 98765 43210" to "", "" to "sam@example.com").forEach { (p, e) -> assertNull(contactProblem(p, e)) }
         listOf("12" to "", "call me" to "", "" to "sam", "" to "sam@home").forEach { (p, e) -> assertNotNull(contactProblem(p, e)) }
@@ -90,10 +99,11 @@ class ModelTest {
     }
 
     @Test fun backupRoundTripAndRejection() {
-        val backup = Backup("INR", listOf(debt(5000, 2000, due = day).copy(id = 0, note = "Café \"lunch\"")), listOf(Contact("Sam", "12345", "")))
+        val backup = Backup("INR", listOf(debt(5000, 2000, due = day).copy(id = 0, note = "Café \"lunch\"")), listOf(Contact("Sam", "12345", "")), listOf(Expense(0, "Home", 99, day, "Paint")))
         assertEquals(backup, Backup.fromJson(backup.toJson()))
         val old = """{"app":"debt-tracker","version":1,"currency":"INR","debts":[]}"""
         assertEquals(Backup("INR", emptyList()), Backup.fromJson(old))
+        assertNull(Backup.fromJson(backup.copy(expenses = listOf(Expense(0, "Home", 0, day))).toJson()))
         assertNull(Backup.fromJson("not json"))
         assertNull(Backup.fromJson("{}"))
         assertNull(Backup.fromJson(Backup("INR", listOf(debt(100, 200))).toJson()))

@@ -51,7 +51,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-private val FieldShape = RoundedCornerShape(16.dp)
+val FieldShape = RoundedCornerShape(16.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,12 +152,12 @@ fun PaybackForm(model: AppModel, debt: Debt) {
 }
 
 /** Says exactly what will be saved, once the amount makes sense. */
-private fun saveLabel(model: AppModel, amount: String) = parseAmount(amount)?.let { "Save ${model.money(it)}" } ?: "Save"
+fun saveLabel(model: AppModel, amount: String) = parseAmount(amount)?.let { "Save ${model.money(it)}" } ?: "Save"
 
 /** The Save button and any problem stay in view at the bottom, above the keyboard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FormScreen(
+fun FormScreen(
     title: String, problem: String?, onBack: () -> Unit, onSave: () -> Unit, save: String = "Save",
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -192,7 +192,7 @@ private fun FormScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateField(
+fun DateField(
     label: String, value: LocalDate?, modifier: Modifier, onClear: (() -> Unit)? = null, onPick: (LocalDate) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -227,23 +227,33 @@ private fun DateField(
 @Composable
 fun ContactForm(model: AppModel, name: String) {
     val contact = model.contactOf(name)
+    var newName by rememberSaveable { mutableStateOf(name) }
     var phone by rememberSaveable { mutableStateOf(contact.phone) }
     var email by rememberSaveable { mutableStateOf(contact.email) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
 
     FormScreen(
-        title = "Contact details",
+        title = "Edit person",
         problem = problem,
         onBack = { model.editingContact = null },
         onSave = {
-            problem = contactProblem(phone, email)
-            if (problem == null) model.saveContact(name, phone, email)
+            problem = when {
+                newName.isBlank() -> "Enter a name."
+                model.nameTaken(name, newName) -> "You already have someone with that name."
+                else -> contactProblem(phone, email)
+            }
+            if (problem == null) model.saveContact(name, phone, email, newName)
         },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Avatar(name)
-            Text(name, style = MaterialTheme.typography.titleMedium)
-        }
+        OutlinedTextField(
+            value = newName,
+            onValueChange = { newName = it.take(80); problem = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Name") },
+            singleLine = true,
+            shape = FieldShape,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        )
         OutlinedTextField(
             value = phone,
             onValueChange = { phone = it.take(30); problem = null },

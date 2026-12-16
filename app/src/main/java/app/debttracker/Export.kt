@@ -25,8 +25,19 @@ fun csvOf(debts: List<Debt>, currency: String): String {
             csvText(d.note), "", "",
         )
     }
+    return csvFile(rows)
+}
+
+private fun csvFile(rows: List<List<String>>): String {
     // The mark at the start tells Excel the file is UTF-8, so names in any language show correctly.
     return "﻿" + rows.joinToString("") { row -> row.joinToString(",", postfix = "\r\n", transform = ::csvCell) }
+}
+
+fun expensesCsvOf(expenses: List<Expense>, currency: String): String {
+    val rows = listOf(listOf("Date", "Category", "Amount", "Currency", "Note")) + expenses.sortedBy { it.date }.map {
+        listOf("${it.date}", csvText(it.category), plainAmount(it.cents), currency, csvText(it.note))
+    }
+    return csvFile(rows)
 }
 
 /** Stops a spreadsheet from running text such as "=1+1" as a formula. */

@@ -39,7 +39,52 @@ class StoreTest {
             assertEquals(3000, store.all().single().left)
             store.saveContact(Contact("Sam", "12345", ""))
             assertEquals("12345", store.contacts().getValue("sam").phone)
+            store.saveExpense(Expense(category = "Home", cents = 100, date = LocalDate.of(2026, 1, 12)))
+            assertEquals(100, store.expenses().single().cents)
         }
+    }
+
+    @Test fun upgradeFromSecondVersionKeepsEverything() {
+        val app = RuntimeEnvironment.getApplication()
+        val day = LocalDate.of(2026, 1, 10)
+        Store(app).use { store ->
+            store.save(Debt(person = "Sam", direction = Direction.LENT, cents = 5000, date = day))
+            store.saveContact(Contact("Sam", "12345", ""))
+            store.writableDatabase.execSQL("DROP TABLE expenses")
+            store.writableDatabase.version = 2
+        }
+        Store(app).use { store ->
+            assertEquals(5000, store.all().single().left)
+            assertEquals("12345", store.contacts().getValue("sam").phone)
+            assertEquals(emptyList<Expense>(), store.expenses())
+        }
+    }
+
+    @Test fun renamingAPersonMovesAllTheirDebts() {
+        val day = LocalDate.of(2026, 1, 10)
+        val model = AppModel(RuntimeEnvironment.getApplication())
+        listOf("Sam", "Sam", "Al").forEach { model.saveDebt(Debt(person = it, direction = Direction.LENT, cents = 100, date = day)) }
+        model.savePayback(model.debts.first(), 40, day)
+        model.saveContact("Sam", "12345", "", " Samir ")
+        assertEquals(listOf("Samir", "Samir", "Al"), model.debts.map { it.person })
+        assertEquals(60, model.debts.first().left)
+        assertEquals("12345", model.contactOf("samir").phone)
+        assertEquals("", model.contactOf("Sam").phone)
+        assertEquals(listOf(true, false, false), listOf("al", "SAMIR", "New").map { model.nameTaken("Samir", it) })
+    }
+
+    @Test fun addingAFileKeepsExpenses() {
+        val day = LocalDate.of(2026, 1, 10)
+        val model = AppModel(RuntimeEnvironment.getApplication())
+        model.saveExpense(Expense(category = " home ", cents = 100, date = day))
+        model.offerRestore(Backup("INR", emptyList(), expenses = listOf(Expense(0, "HOME", 200, day, "Paint"))))
+        assertEquals("Add", model.confirmation!!.action)
+        model.confirmation!!.onConfirm()
+        assertEquals(listOf("Home" to 100L, "Home" to 200L), model.expenses.map { it.category to it.cents })
+        model.saveExpense(model.expenses.last().copy(cents = 250))
+        model.askDelete(model.expenses.first())
+        model.confirmation!!.onConfirm()
+        assertEquals(listOf(250L), model.expenses.map { it.cents })
     }
 
     @Test fun addingAFileKeepsExistingDebtsAndContacts() {

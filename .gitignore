@@ -3,3 +3,8 @@
 build/
 local.properties
 *.apk
+
+# Personal data: never commit statements or backups
+*.pdf
+*backup*.json
+starter.json

@@ -5,14 +5,16 @@ plugins {
 
 android {
     namespace = "app.debttracker"
+    // For a private build: -PstarterData=<folder holding starter.json>. Keep that folder outside this project.
+    providers.gradleProperty("starterData").orNull?.let { sourceSets.getByName("main").assets.directories.add(it) }
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "app.debttracker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
     buildTypes {
         release {
