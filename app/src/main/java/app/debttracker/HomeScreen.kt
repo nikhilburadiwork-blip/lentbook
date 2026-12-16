@@ -34,14 +34,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,10 +60,6 @@ import kotlin.math.abs
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(model: AppModel, list: LazyListState) {
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(model.message) {
-        model.message?.let { snackbar.showSnackbar(it); model.message = null }
-    }
     val today = LocalDate.now()
     val groups = groupByPerson(model.debts, model.filter)
 
@@ -84,7 +77,7 @@ fun HomeScreen(model: AppModel, list: LazyListState) {
                 Text("Add debt", Modifier.padding(start = 12.dp))
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { Messages(model) },
     ) { inner ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(inner),
@@ -226,13 +219,15 @@ private fun Menu(model: AppModel) {
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(model::readBackup)
     }
+    val export = rememberExport(model, person = null)
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Menu") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Currency: ${CURRENCIES[model.currency]} ${model.currency}") }, onClick = { open = false; choosingCurrency = true })
+            if (model.debts.isNotEmpty()) ExportItems(export) { open = false }
             DropdownMenuItem(text = { Text("Save backup") }, onClick = { open = false; save.launch("debt-backup-${LocalDate.now()}.json") })
             // Some file apps label JSON files differently, so allow any type and check the contents.
-            DropdownMenuItem(text = { Text("Restore backup") }, onClick = { open = false; restore.launch(arrayOf("*/*")) })
+            DropdownMenuItem(text = { Text("Open backup file") }, onClick = { open = false; restore.launch(arrayOf("*/*")) })
         }
     }
     if (choosingCurrency) AlertDialog(

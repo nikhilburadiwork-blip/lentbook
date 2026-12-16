@@ -30,6 +30,9 @@ data class Debt(
     fun overdue(today: LocalDate) = due != null && due < today && !settled
 }
 
+/** Optional ways to reach a person. Matched to their debts by name, ignoring case. */
+data class Contact(val name: String, val phone: String = "", val email: String = "")
+
 /** [net] covers all of a person's debts (positive: they owe me); [shown] only those in the filter. */
 data class PersonGroup(val name: String, val net: Long, val shown: List<Debt>)
 
@@ -97,6 +100,13 @@ fun debtProblem(person: String, cents: Long?, date: LocalDate, due: LocalDate?, 
     cents == null -> "Enter an amount above zero, like 50 or 49.99."
     due != null && due < date -> "The due date is before the debt date."
     cents < alreadyPaid -> "More than this is already paid back."
+    else -> null
+}
+
+/** Phone and email are both optional, so only what was typed is checked. */
+fun contactProblem(phone: String, email: String): String? = when {
+    phone.isNotBlank() && (phone.count { it.isDigit() } < 5 || phone.any { !it.isDigit() && it !in "+-() ." }) -> "Enter a valid phone number."
+    email.isNotBlank() && !Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""").matches(email.trim()) -> "Enter a valid email address."
     else -> null
 }
 

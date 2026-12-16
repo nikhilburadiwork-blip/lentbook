@@ -233,3 +233,44 @@ private fun DateField(
         ) { DatePicker(state) }
     }
 }
+
+@Composable
+fun ContactForm(model: AppModel, name: String) {
+    val contact = model.contactOf(name)
+    var phone by rememberSaveable { mutableStateOf(contact.phone) }
+    var email by rememberSaveable { mutableStateOf(contact.email) }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
+
+    FormScreen(
+        title = "Contact details",
+        problem = problem,
+        onBack = { model.editingContact = null },
+        onSave = {
+            problem = contactProblem(phone, email)
+            if (problem == null) model.saveContact(name, phone, email)
+        },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Avatar(name)
+            Text(name, style = MaterialTheme.typography.titleMedium)
+        }
+        OutlinedTextField(
+            value = phone,
+            onValueChange = { phone = it.take(30); problem = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Phone (optional)") },
+            singleLine = true,
+            shape = FieldShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        )
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it.take(120); problem = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Email (optional)") },
+            singleLine = true,
+            shape = FieldShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        )
+    }
+}

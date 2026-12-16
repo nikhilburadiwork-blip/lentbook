@@ -47,6 +47,7 @@ class PreviewTest {
                         Debt(person = "Priya", direction = Direction.BORROWED, cents = 45500, date = today.minusDays(2), note = "Dinner"),
                     )
                 )
+                it.saveContact(Contact("Alex", "+91 98765 43210", "alex@example.com"))
             }
         }
     }
@@ -68,6 +69,22 @@ class PreviewTest {
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Add debt").performClick()
         shot("preview-add")
+    }
+
+    // Draws onto pictures, because Robolectric cannot write real PDF files.
+    @Test fun statement() {
+        val debts = Store(RuntimeEnvironment.getApplication()).use { it.all() }
+        val pages = mutableListOf<Bitmap>()
+        fun draw(list: List<Debt>) = drawStatement("Everyone", list, "INR", LocalDate.now()) {
+            pages += Bitmap.createBitmap(PAGE_WIDTH * 2, PAGE_HEIGHT * 2, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+            android.graphics.Canvas(pages.last()).apply { scale(2f, 2f) }
+        }
+        draw(debts)
+        org.junit.Assert.assertEquals(1, pages.size)
+        draw((1..12).flatMap { n -> debts.map { it.copy(person = it.person + " " + n, note = it.note + " with a long note that does not fit in the column") } })
+        listOf("preview-statement" to 0, "statement-long-2" to 2).forEach { (name, i) ->
+            File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }.outputStream().use { pages[i].compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     @Test @Config(qualifiers = "+night") fun dark() = shot("preview-dark")

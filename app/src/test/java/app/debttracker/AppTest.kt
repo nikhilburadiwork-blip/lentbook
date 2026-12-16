@@ -53,6 +53,14 @@ class AppTest {
         ui.onNodeWithText("Save").performClick()
         ui.onNodeWithText("₹29.90 left").assertIsDisplayed()
 
+        ui.onNodeWithText("Add phone or email").performClick()
+        field("Email (optional)").performTextInput("sam")
+        ui.onNodeWithText("Save").performClick()
+        ui.onNodeWithText("Enter a valid email address.").assertIsDisplayed()
+        field("Email (optional)").performTextReplacement("sam@example.com")
+        ui.onNodeWithText("Save").performClick()
+        ui.onNodeWithText("sam@example.com").assertIsDisplayed()
+
         ui.activityRule.scenario.recreate()
         ui.onNodeWithText("₹29.90 left").assertIsDisplayed()
 

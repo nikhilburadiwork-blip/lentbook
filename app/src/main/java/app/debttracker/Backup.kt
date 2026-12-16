@@ -4,11 +4,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-data class Backup(val currency: String, val debts: List<Debt>) {
+data class Backup(val currency: String, val debts: List<Debt>, val contacts: List<Contact> = emptyList()) {
 
     fun toJson(): String = JSONObject()
         .put("app", APP)
-        .put("version", 1)
+        .put("version", 2)
         .put("currency", currency)
         .put("debts", JSONArray(debts.map { d ->
             JSONObject()
@@ -22,6 +22,7 @@ data class Backup(val currency: String, val debts: List<Debt>) {
                     JSONObject().put("cents", p.cents).put("date", p.date.toString())
                 }))
         }))
+        .put("contacts", JSONArray(contacts.map { JSONObject().put("name", it.name).put("phone", it.phone).put("email", it.email) }))
         .toString(2)
 
     companion object {
@@ -30,9 +31,13 @@ data class Backup(val currency: String, val debts: List<Debt>) {
         /** Returns null unless the whole file is a valid backup, so a bad file never replaces good data. */
         fun fromJson(text: String): Backup? = runCatching {
             val root = JSONObject(text)
-            require(root.getString("app") == APP && root.getInt("version") == 1)
+            require(root.getString("app") == APP && root.getInt("version") in 1..2)
             val currency = root.getString("currency")
             require(currency in CURRENCIES)
+            // Version 1 files have no contacts.
+            val contacts = root.optJSONArray("contacts")?.objects().orEmpty().map { c ->
+                Contact(c.getString("name"), c.getString("phone"), c.getString("email")).also { require(it.name.isNotBlank()) }
+            }
             Backup(currency, root.getJSONArray("debts").objects().map { d ->
                 Debt(
                     person = d.getString("person"),
@@ -48,7 +53,7 @@ data class Backup(val currency: String, val debts: List<Debt>) {
                     require(debt.person.isNotBlank() && debt.cents > 0 && debt.left >= 0)
                     require(debt.payments.all { it.cents > 0 })
                 }
-            })
+            }, contacts)
         }.getOrNull()
 
         private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }

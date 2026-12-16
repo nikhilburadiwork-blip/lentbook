@@ -1,9 +1,12 @@
 package app.debttracker
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,13 +57,16 @@ import kotlin.math.abs
 @Composable
 fun PersonScreen(model: AppModel, group: PersonGroup) {
     BackHandler { model.person = null }
-    Scaffold(topBar = {
+    Scaffold(snackbarHost = { Messages(model) }, topBar = {
         TopAppBar(
             title = {},
             navigationIcon = {
                 IconButton(onClick = { model.person = null }) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back") }
             },
-            actions = { TextButton(onClick = { model.form = FormTarget(null, group.name) }) { Text("Add debt") } },
+            actions = {
+                TextButton(onClick = { model.form = FormTarget(null, group.name) }) { Text("Add debt") }
+                PersonMenu(model, group.name)
+            },
         )
     }) { inner ->
         LazyColumn(
@@ -88,6 +97,44 @@ private fun Header(model: AppModel, group: PersonGroup) {
                 fontWeight = FontWeight.SemiBold,
             )
             Text(if (group.net > 0) "owes you" else "you owe", color = muted)
+        }
+        ContactDetails(model, model.contactOf(group.name))
+    }
+}
+
+/** Tapping the number or address opens the phone's own dialler or mail app; nothing is called or sent from here. */
+@Composable
+private fun ContactDetails(model: AppModel, contact: Contact) {
+    val context = LocalContext.current
+    fun open(action: String, scheme: String, value: String, missing: String) {
+        runCatching { context.startActivity(Intent(action, Uri.fromParts(scheme, value, null))) }.onFailure { model.message = missing }
+    }
+    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        if (contact.phone.isNotEmpty()) AssistChip(
+            onClick = { open(Intent.ACTION_DIAL, "tel", contact.phone, "No phone app found") },
+            label = { Text(contact.phone) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_phone), contentDescription = "Call", Modifier.size(18.dp)) },
+        )
+        if (contact.email.isNotEmpty()) AssistChip(
+            onClick = { open(Intent.ACTION_SENDTO, "mailto", contact.email, "No email app found") },
+            label = { Text(contact.email) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_mail), contentDescription = "Email", Modifier.size(18.dp)) },
+        )
+    }
+    if (contact.phone.isEmpty() && contact.email.isEmpty()) {
+        TextButton(onClick = { model.editingContact = contact.name }) { Text("Add phone or email") }
+    }
+}
+
+@Composable
+private fun PersonMenu(model: AppModel, name: String) {
+    var open by remember { mutableStateOf(false) }
+    val export = rememberExport(model, name)
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = "Person options") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Edit phone and email") }, onClick = { open = false; model.editingContact = name })
+            ExportItems(export) { open = false }
         }
     }
 }

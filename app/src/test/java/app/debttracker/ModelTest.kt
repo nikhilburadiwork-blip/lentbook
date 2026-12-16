@@ -52,6 +52,20 @@ class ModelTest {
         CURRENCIES.keys.forEach { assertTrue(it, formatMoney(120050, it).contains("200")) }
     }
 
+    @Test fun csv() {
+        val debts = listOf(debt(150000, 50000, who = "Sam, Jr", due = day).copy(note = "=1+1 \"x\""))
+        val lines = csvOf(debts, "INR").removePrefix("\uFEFF").trim().lines()
+        assertEquals("Person,Type,Date,Amount,Currency,Note,Due date,Amount left", lines[0])
+        assertEquals("\"Sam, Jr\",Lent,2026-01-10,1500.00,INR,\"'=1+1 \"\"x\"\"\",2026-01-10,1000.00", lines[1])
+        assertEquals("\"Sam, Jr\",Paid back to me,2026-01-10,500.00,INR,\"'=1+1 \"\"x\"\"\",,", lines[2])
+        assertEquals(3, lines.size)
+    }
+
+    @Test fun contactRules() {
+        listOf("" to "", "+91 98765 43210" to "", "" to "sam@example.com").forEach { (p, e) -> assertNull(contactProblem(p, e)) }
+        listOf("12" to "", "call me" to "", "" to "sam", "" to "sam@home").forEach { (p, e) -> assertNotNull(contactProblem(p, e)) }
+    }
+
     @Test fun rules() {
         assertNull(debtProblem("Sam", 100, day, day, 0))
         assertNotNull(debtProblem(" ", 100, day, null, 0))
@@ -63,8 +77,10 @@ class ModelTest {
     }
 
     @Test fun backupRoundTripAndRejection() {
-        val backup = Backup("INR", listOf(debt(5000, 2000, due = day).copy(id = 0, note = "Café \"lunch\"")))
+        val backup = Backup("INR", listOf(debt(5000, 2000, due = day).copy(id = 0, note = "Café \"lunch\"")), listOf(Contact("Sam", "12345", "")))
         assertEquals(backup, Backup.fromJson(backup.toJson()))
+        val old = """{"app":"debt-tracker","version":1,"currency":"INR","debts":[]}"""
+        assertEquals(Backup("INR", emptyList()), Backup.fromJson(old))
         assertNull(Backup.fromJson("not json"))
         assertNull(Backup.fromJson("{}"))
         assertNull(Backup.fromJson(Backup("INR", listOf(debt(100, 200))).toJson()))

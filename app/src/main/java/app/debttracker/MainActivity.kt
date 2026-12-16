@@ -23,12 +23,14 @@ class MainActivity : ComponentActivity() {
                 val list = rememberLazyListState()
                 val form = model.form
                 val paying = model.paying
+                val contact = model.editingContact
                 val person = model.person?.let { name ->
                     groupByPerson(model.debts, Filter.ALL).firstOrNull { it.name.equals(name, ignoreCase = true) }
                 }
                 when {
                     form != null -> DebtForm(model, form)
                     paying != null -> PaybackForm(model, paying)
+                    contact != null -> ContactForm(model, contact)
                     person != null -> PersonScreen(model, person)
                     else -> HomeScreen(model, list)
                 }
@@ -46,6 +48,9 @@ private fun ConfirmationDialog(model: AppModel) {
         title = { Text(c.title) },
         text = { Text(c.text) },
         confirmButton = { TextButton(onClick = { model.confirmation = null; c.onConfirm() }) { Text(c.action) } },
-        dismissButton = { TextButton(onClick = { model.confirmation = null }) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = { model.confirmation = null }) { Text("Cancel") }
+            c.other?.let { (label, act) -> TextButton(onClick = { model.confirmation = null; act() }) { Text(label) } }
+        },
     )
 }

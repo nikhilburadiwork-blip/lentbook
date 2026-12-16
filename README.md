@@ -13,7 +13,9 @@ An Android app for keeping track of money you lend and borrow, and what has been
 - See your overall balance, what each person owes, and overdue debts
 - Open a person to see each debt, how much is paid back, and its history
 - Filter by open, settled, or all
-- Save a backup to a file and restore it, for example on a new phone
+- Keep an optional phone number and email for each person, and tap to call or write
+- Download a PDF statement ([example](docs/statement.png)) or a CSV file, for one person or everyone
+- Save a backup to a file and open it again, either adding to your debts or replacing them
 - Shows amounts in rupees (₹) by default; seven other currencies are in the menu (changing it does not convert amounts)
 
 Requires Android 8 or newer.
@@ -36,6 +38,7 @@ Written in Kotlin with Jetpack Compose; data is stored in SQLite. The source is 
 - `Model.kt`: debts, balances, and input checks
 - `Store.kt`: the database
 - `Backup.kt`: the backup file format
+- `Export.kt`, `ExportMenu.kt`: PDF and CSV downloads
 - `AppModel.kt`: app state and actions
 - `HomeScreen.kt`, `PersonScreen.kt`, `DebtForm.kt`: the screens
 - `Theme.kt`: colours and the initials circles
