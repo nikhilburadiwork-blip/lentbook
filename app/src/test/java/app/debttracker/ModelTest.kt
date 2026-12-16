@@ -1,0 +1,66 @@
+package app.debttracker
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class ModelTest {
+    private val day = LocalDate.of(2026, 1, 10)
+
+    private fun debt(
+        cents: Long, vararg paid: Long, who: String = "Sam", dir: Direction = Direction.LENT, due: LocalDate? = null,
+    ) = Debt(1, who, dir, cents, day, due, "", paid.map { Payment(0, it, day) })
+
+    @Test fun balanceAfterPartialAndFullPayback() {
+        assertEquals(2990, debt(5000, 2010).left)
+        assertFalse(debt(5000, 2010).settled)
+        assertTrue(debt(5000, 2010, 2990).settled)
+    }
+
+    @Test fun overdueOnlyAfterDueDateAndWhileUnpaid() {
+        assertFalse(debt(100, due = day).overdue(day))
+        assertTrue(debt(100, due = day).overdue(day.plusDays(1)))
+        assertFalse(debt(100, 100, due = day).overdue(day.plusDays(1)))
+        assertFalse(debt(100).overdue(day))
+    }
+
+    @Test fun netCombinesBothDirectionsAndIgnoresNameCase() {
+        val all = listOf(debt(5000, 2000), debt(1000, who = "sam", dir = Direction.BORROWED), debt(700, 700, who = "Al"))
+        val open = groupByPerson(all, Filter.OPEN)
+        assertEquals(listOf("Sam"), open.map { it.name })
+        assertEquals(2000, open.single().net)
+        assertEquals(listOf("Al"), groupByPerson(all, Filter.SETTLED).map { it.name })
+        assertEquals(listOf("Al", "Sam"), groupByPerson(all, Filter.ALL).map { it.name })
+        assertEquals(3000, totalLeft(all, Direction.LENT))
+        assertEquals(1000, totalLeft(all, Direction.BORROWED))
+    }
+
+    @Test fun amounts() {
+        mapOf("50" to 5000L, "49.9" to 4990L, "1,200.50" to 120050L, "1,00,000" to 10000000L, "12,50" to 1250L, " 0.01 " to 1L)
+            .forEach { (text, cents) -> assertEquals(text, cents, parseAmount(text)) }
+        listOf("", "0", "-5", "1.234", "abc", "1,2,3", "1e5", "99999999999999999999")
+            .forEach { assertNull(it, parseAmount(it)) }
+    }
+
+    @Test fun rules() {
+        assertNull(debtProblem("Sam", 100, day, day, 0))
+        assertNotNull(debtProblem(" ", 100, day, null, 0))
+        assertNotNull(debtProblem("Sam", null, day, null, 0))
+        assertNotNull(debtProblem("Sam", 100, day, day.minusDays(1), 0))
+        assertNotNull(debtProblem("Sam", 100, day, null, 101))
+        assertNull(paybackProblem(100, 100))
+        assertNotNull(paybackProblem(101, 100))
+    }
+
+    @Test fun backupRoundTripAndRejection() {
+        val backup = Backup("INR", listOf(debt(5000, 2000, due = day).copy(id = 0, note = "Café \"lunch\"")))
+        assertEquals(backup, Backup.fromJson(backup.toJson()))
+        assertNull(Backup.fromJson("not json"))
+        assertNull(Backup.fromJson("{}"))
+        assertNull(Backup.fromJson(Backup("INR", listOf(debt(100, 200))).toJson()))
+    }
+}

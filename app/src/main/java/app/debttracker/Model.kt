@@ -1,0 +1,95 @@
+package app.debttracker
+
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Currency
+
+enum class Direction { LENT, BORROWED }
+
+enum class Filter(val label: String) { OPEN("Open"), SETTLED("Settled"), ALL("All") }
+
+data class Payment(val id: Long, val cents: Long, val date: LocalDate)
+
+/** Amounts are whole cents. The balance is always calculated from the payments, never stored. */
+data class Debt(
+    val id: Long = 0,
+    val person: String,
+    val direction: Direction,
+    val cents: Long,
+    val date: LocalDate,
+    val due: LocalDate? = null,
+    val note: String = "",
+    val payments: List<Payment> = emptyList(),
+) {
+    val paid: Long get() = payments.sumOf { it.cents }
+    val left: Long get() = cents - paid
+    val settled: Boolean get() = left <= 0
+    fun overdue(today: LocalDate) = due != null && due < today && !settled
+}
+
+/** [net] covers all of a person's debts (positive: they owe me); [shown] only those in the filter. */
+data class PersonGroup(val name: String, val net: Long, val shown: List<Debt>)
+
+fun totalLeft(debts: List<Debt>, direction: Direction) =
+    debts.filter { it.direction == direction }.sumOf { it.left }
+
+fun groupByPerson(debts: List<Debt>, filter: Filter): List<PersonGroup> =
+    debts.groupBy { it.person.lowercase() }.values
+        .map { all ->
+            PersonGroup(
+                name = all.first().person,
+                net = all.sumOf { if (it.direction == Direction.LENT) it.left else -it.left },
+                shown = all.filter { filter == Filter.ALL || it.settled == (filter == Filter.SETTLED) }
+                    .sortedByDescending { it.date },
+            )
+        }
+        .filter { it.shown.isNotEmpty() }
+        .sortedBy { it.name.lowercase() }
+
+private const val MAX_CENTS = 10_000_000_000_000L
+private val PLAIN_OR_GROUPED = Regex("""(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d{1,2})?""")
+private val DECIMAL_COMMA = Regex("""\d+,\d{1,2}""")
+
+/** Reads "1200", "1,200.50", "1,00,000" and "12,50". Returns null for anything else. */
+fun parseAmount(text: String): Long? {
+    val t = text.trim()
+    val plain = when {
+        DECIMAL_COMMA.matches(t) -> t.replace(',', '.')
+        PLAIN_OR_GROUPED.matches(t) -> t.replace(",", "")
+        else -> return null
+    }
+    val cents = BigDecimal(plain).movePointRight(2)
+    return if (cents > BigDecimal.ZERO && cents <= BigDecimal(MAX_CENTS)) cents.toLong() else null
+}
+
+fun plainAmount(cents: Long): String = BigDecimal.valueOf(cents, 2).toPlainString()
+
+val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "CAD", "AUD", "AED", "SGD")
+
+fun formatMoney(cents: Long, currency: String): String =
+    NumberFormat.getCurrencyInstance().apply {
+        this.currency = Currency.getInstance(currency)
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(BigDecimal.valueOf(cents, 2))
+
+fun formatDate(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+/** Returns what is wrong with the debt, or null if it can be saved. */
+fun debtProblem(person: String, cents: Long?, date: LocalDate, due: LocalDate?, alreadyPaid: Long): String? = when {
+    person.isBlank() -> "Enter a name."
+    cents == null -> "Enter an amount above zero, like 50 or 49.99."
+    due != null && due < date -> "The due date is before the debt date."
+    cents < alreadyPaid -> "More than this is already paid back."
+    else -> null
+}
+
+fun paybackProblem(cents: Long?, left: Long): String? = when {
+    cents == null -> "Enter an amount above zero, like 50 or 49.99."
+    cents > left -> "That is more than the amount left."
+    else -> null
+}
