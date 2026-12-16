@@ -4,8 +4,6 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -33,14 +31,20 @@ class PreviewTest {
                 it.replaceAll(
                     listOf(
                         Debt(
-                            person = "Alex", direction = Direction.LENT, cents = 25000, date = today.minusDays(40),
+                            person = "Alex", direction = Direction.LENT, cents = 250000, date = today.minusDays(40),
                             due = today.minusDays(5), note = "Concert tickets",
-                            payments = listOf(Payment(0, 10000, today.minusDays(12))),
+                            payments = listOf(Payment(0, 100000, today.minusDays(12))),
                         ),
                         Debt(
-                            person = "Maya", direction = Direction.BORROWED, cents = 8000, date = today.minusDays(6),
+                            person = "Alex", direction = Direction.LENT, cents = 60000, date = today.minusDays(70), note = "Train fare",
+                            payments = listOf(Payment(0, 60000, today.minusDays(50))),
+                        ),
+                        Debt(
+                            person = "Maya", direction = Direction.BORROWED, cents = 80000, date = today.minusDays(6),
                             due = today.plusDays(20), note = "Groceries",
                         ),
+                        Debt(person = "Jordan Lee", direction = Direction.LENT, cents = 420000, date = today.minusDays(20), note = "Laptop repair", payments = listOf(Payment(0, 140000, today.minusDays(3)))),
+                        Debt(person = "Priya", direction = Direction.BORROWED, cents = 45500, date = today.minusDays(2), note = "Dinner"),
                     )
                 )
             }
@@ -56,8 +60,11 @@ class PreviewTest {
 
     @Test fun light() {
         shot("preview-home")
-        ui.onAllNodesWithText("Record payback").onFirst().performClick()
+        ui.onNodeWithText("Alex").performClick()
+        shot("preview-person")
+        ui.onNodeWithText("Record payback").performClick()
         shot("preview-payback")
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Add debt").performClick()
         shot("preview-add")

@@ -2,18 +2,19 @@
 
 An Android app for keeping track of money you lend and borrow, and what has been paid back. Everything stays on your phone: there is no account, and the app has no internet access.
 
-| Home | Record a payback | Add a debt | Dark mode |
-|---|---|---|---|
-| ![Home screen with totals and balances](docs/home.png) | ![Payback form](docs/payback.png) | ![Add debt form](docs/add.png) | ![Home screen in dark mode](docs/dark.png) |
+| Home | One person | Record a payback | Add a debt | Dark mode |
+|---|---|---|---|---|
+| ![Home screen with the overall balance and a list of people](docs/home.png) | ![One person's debts with progress and history](docs/person.png) | ![Payback form](docs/payback.png) | ![Add debt form](docs/add.png) | ![Home screen in dark mode](docs/dark.png) |
 
 ## Features
 
 - Record money you lent or borrowed, with an optional due date and note
 - Record full or partial paybacks; the amount left is worked out for you
-- See your totals, each person's balance, and overdue debts
+- See your overall balance, what each person owes, and overdue debts
+- Open a person to see each debt, how much is paid back, and its history
 - Filter by open, settled, or all
 - Save a backup to a file and restore it, for example on a new phone
-- Choose from eight currencies (this changes the symbol and does not convert amounts)
+- Shows amounts in rupees (₹) by default; seven other currencies are in the menu (changing it does not convert amounts)
 
 Requires Android 8 or newer.
 
@@ -36,4 +37,5 @@ Written in Kotlin with Jetpack Compose; data is stored in SQLite. The source is 
 - `Store.kt`: the database
 - `Backup.kt`: the backup file format
 - `AppModel.kt`: app state and actions
-- `HomeScreen.kt`, `DebtForm.kt`: the screens
+- `HomeScreen.kt`, `PersonScreen.kt`, `DebtForm.kt`: the screens
+- `Theme.kt`: colours and the initials circles

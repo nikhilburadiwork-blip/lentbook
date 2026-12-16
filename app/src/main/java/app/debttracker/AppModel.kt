@@ -12,11 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.util.Currency
-import java.util.Locale
 
-/** The add/edit form; [debt] is null when adding. */
-class FormTarget(val debt: Debt?)
+/** The add/edit form. [debt] is null when adding; [person] fills in the name. */
+class FormTarget(val debt: Debt?, val person: String = "")
 
 class Confirmation(val title: String, val text: String, val action: String, val onConfirm: () -> Unit)
 
@@ -26,11 +24,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     var debts by mutableStateOf(store.all())
         private set
-    var currency by mutableStateOf(prefs.getString("currency", null) ?: localCurrency())
+    var currency by mutableStateOf(prefs.getString("currency", null) ?: CURRENCIES.keys.first())
         private set
     var filter by mutableStateOf(Filter.OPEN)
     var form by mutableStateOf<FormTarget?>(null)
     var paying by mutableStateOf<Debt?>(null)
+
+    /** Whose page is open, if any. */
+    var person by mutableStateOf<String?>(null)
     var confirmation by mutableStateOf<Confirmation?>(null)
     var message by mutableStateOf<String?>(null)
 
@@ -48,6 +49,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val name = debt.person.trim()
         val known = debts.firstOrNull { it.id != debt.id && it.person.equals(name, ignoreCase = true) }?.person
         store.save(debt.copy(person = known ?: name, note = debt.note.trim()))
+        if (person != null) person = known ?: name
         form = null
         reload()
     }
@@ -107,9 +109,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun reload() {
         debts = store.all()
+        if (debts.none { it.person.equals(person, ignoreCase = true) }) person = null
     }
-
-    private fun localCurrency(): String =
-        runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull()
-            ?.takeIf { it in CURRENCIES } ?: "USD"
 }

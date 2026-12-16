@@ -67,14 +67,26 @@ fun parseAmount(text: String): Long? {
 
 fun plainAmount(cents: Long): String = BigDecimal.valueOf(cents, 2).toPlainString()
 
-val CURRENCIES = listOf("INR", "USD", "EUR", "GBP", "CAD", "AUD", "AED", "SGD")
+/** Currency codes and their symbols. The first one is the default. */
+val CURRENCIES = linkedMapOf(
+    "INR" to "₹", "USD" to "$", "EUR" to "€", "GBP" to "£", "CAD" to "C$", "AUD" to "A$", "AED" to "AED", "SGD" to "S$",
+)
 
-fun formatMoney(cents: Long, currency: String): String =
-    NumberFormat.getCurrencyInstance().apply {
+fun formatMoney(cents: Long, currency: String): String {
+    if (currency == "INR") return "₹" + groupIndian(plainAmount(cents))
+    return NumberFormat.getCurrencyInstance().apply {
         this.currency = Currency.getInstance(currency)
         minimumFractionDigits = 2
         maximumFractionDigits = 2
     }.format(BigDecimal.valueOf(cents, 2))
+}
+
+/** Groups digits the Indian way: 12345678.00 becomes 1,23,45,678.00. */
+private fun groupIndian(amount: String): String {
+    val (whole, part) = amount.split('.')
+    val head = whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
+    return (if (head.isEmpty()) whole else head + "," + whole.takeLast(3)) + "." + part
+}
 
 fun formatDate(date: LocalDate): String =
     date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

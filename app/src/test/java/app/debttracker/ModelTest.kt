@@ -46,6 +46,12 @@ class ModelTest {
             .forEach { assertNull(it, parseAmount(it)) }
     }
 
+    @Test fun money() {
+        mapOf(5L to "₹0.05", 99900L to "₹999.00", 100000L to "₹1,000.00", 10000000L to "₹1,00,000.00", 1234567890L to "₹1,23,45,678.90")
+            .forEach { (cents, text) -> assertEquals(text, formatMoney(cents, "INR")) }
+        CURRENCIES.keys.forEach { assertTrue(it, formatMoney(120050, it).contains("200")) }
+    }
+
     @Test fun rules() {
         assertNull(debtProblem("Sam", 100, day, day, 0))
         assertNotNull(debtProblem(" ", 100, day, null, 0))
